@@ -13,7 +13,7 @@ characteristics. The current sample is refreshed once per second.
 | Acceleration Y | `0003` | Signed 32-bit little-endian, mm/s² |
 | Acceleration Z | `0004` | Signed 32-bit little-endian, mm/s² |
 
-All UUIDs use the base `35350000-7d34-4c9f-a2b1-6e8f4c12xxxx`.
+All UUIDs use the base `35353535-3535-3535-3535-35353535xxxx`.
 
 ## Build and flash
 
@@ -32,7 +32,7 @@ build directory from an earlier exercise.
 
 1. Open a BLE scanner such as nRF Connect for Mobile.
 2. Scan for and connect to `NM-GATT`.
-3. Open service `35350000-7d34-4c9f-a2b1-6e8f4c120001`.
+3. Open service `35353535-3535-3535-3535-353535350001`.
 4. Read characteristics ending in `0002`, `0003`, and `0004`.
 5. Interpret each four-byte value as a signed little-endian integer in mm/s².
 6. Disconnect, confirm `NM-GATT` appears again, and reconnect.
