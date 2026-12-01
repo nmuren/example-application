@@ -12,7 +12,7 @@ Payload layout (all multi-byte values are little-endian):
 
 | Offset | Size | Meaning |
 | ---: | ---: | --- |
-| 0 | 2 | Test company ID (`0xffff`) |
+| 0 | 2 | Test company ID (`0x3535`) |
 | 2 | 1 | Sensor kind (`1` accelerometer, `2` temperature/humidity) |
 | 3 | 4 | X in mm/s², or temperature in milli-°C |
 | 7 | 4 | Y in mm/s², or relative humidity in milli-% |

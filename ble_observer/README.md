@@ -1,7 +1,7 @@
 # BLE observer (Sheet 4, Task 2.3)
 
 The observer passively scans without duplicate filtering, extracts manufacturer
-data with company ID `0xffff`, decodes the shared sensor packet, and reports the
+data with company ID `0x3535`, decodes the shared sensor packet, and reports the
 latest valid value at most once per second. On physical hardware it displays all
 25 matrix pixels and maps the
 received acceleration magnitude to brightness. For the Renode temperature and
