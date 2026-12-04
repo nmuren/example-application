@@ -68,8 +68,12 @@ static int display_init(void)
 		return err;
 	}
 
-	err = display_write(display, 0, 0, &desc, pixels);
-	return err ? err : display_blanking_off(display);
+	err = display_blanking_on(display);
+	if (err) {
+		return err;
+	}
+
+	return display_write(display, 0, 0, &desc, pixels);
 }
 
 static void report_axes(void)
@@ -93,6 +97,11 @@ static void report_axes(void)
 
 		if (err) {
 			LOG_ERR("LED brightness update failed (%d)", err);
+		} else {
+			err = display_blanking_off(display);
+			if (err) {
+				LOG_ERR("Could not unblank LED matrix (%d)", err);
+			}
 		}
 	}
 }
@@ -137,6 +146,12 @@ static void poll_handler(struct k_work *work)
 	k_spin_unlock(&peer_lock, key);
 
 	if (!conn) {
+		if (display_available) {
+			err = display_blanking_on(display);
+			if (err) {
+				LOG_ERR("Could not blank LED matrix (%d)", err);
+			}
+		}
 		return;
 	}
 
@@ -357,6 +372,7 @@ static void disconnected(struct bt_conn *conn, uint8_t reason)
 	old_peer = peer;
 	peer = NULL;
 	k_spin_unlock(&peer_lock, key);
+	k_work_submit(&poll_work);
 	if (old_peer) {
 		bt_conn_unref(old_peer);
 	}
