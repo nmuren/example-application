@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+#include <errno.h>
+
 #include <zephyr/bluetooth/bluetooth.h>
 #include <zephyr/bluetooth/conn.h>
 #include <zephyr/bluetooth/gatt.h>
@@ -37,7 +39,7 @@ static const struct bt_uuid_128 accel_y_uuid = BT_UUID_INIT_128(BT_UUID_ACCEL_Y_
 static const struct bt_uuid_128 accel_z_uuid = BT_UUID_INIT_128(BT_UUID_ACCEL_Z_VAL);
 
 static struct acceleration_sample latest_sample;
-static struct bt_conn *current_conn;
+static struct bt_conn *connections[CONFIG_BT_MAX_CONN];
 static K_MUTEX_DEFINE(sample_mutex);
 
 static ssize_t read_axis(struct bt_conn *conn, const struct bt_gatt_attr *attr,
@@ -109,7 +111,6 @@ static int start_advertising(void)
 			      ARRAY_SIZE(advertising_data), scan_response_data,
 			      ARRAY_SIZE(scan_response_data));
 	if (err < 0) {
-		LOG_ERR("Advertising failed to start (%d)", err);
 		return err;
 	}
 
@@ -119,8 +120,15 @@ static int start_advertising(void)
 
 static void advertising_work_handler(struct k_work *work)
 {
+	int err;
+
 	ARG_UNUSED(work);
-	(void)start_advertising();
+
+	err = start_advertising();
+	/* A full connection pool is retried when a slot is recycled. */
+	if (err && err != -ENOMEM && err != -EALREADY) {
+		LOG_ERR("Advertising failed to restart (%d)", err);
+	}
 }
 
 static K_WORK_DEFINE(advertising_work, advertising_work_handler);
@@ -132,19 +140,20 @@ static void connected(struct bt_conn *conn, uint8_t err)
 		return;
 	}
 
-	current_conn = bt_conn_ref(conn);
-	LOG_INF("Connected");
+	connections[bt_conn_index(conn)] = bt_conn_ref(conn);
+	LOG_INF("Connected (slot %u)", bt_conn_index(conn));
+	k_work_submit(&advertising_work);
 }
 
 static void disconnected(struct bt_conn *conn, uint8_t reason)
 {
-	ARG_UNUSED(conn);
+	uint8_t slot = bt_conn_index(conn);
+	struct bt_conn *owned = connections[slot];
 
-	LOG_INF("Disconnected (reason 0x%02x)", reason);
-
-	if (current_conn != NULL) {
-		bt_conn_unref(current_conn);
-		current_conn = NULL;
+	LOG_INF("Disconnected (slot %u, reason 0x%02x)", slot, reason);
+	connections[slot] = NULL;
+	if (owned) {
+		bt_conn_unref(owned);
 	}
 }
 
@@ -183,6 +192,7 @@ int main(void)
 
 	err = start_advertising();
 	if (err < 0) {
+		LOG_ERR("Advertising failed to start (%d)", err);
 		return 0;
 	}
 

@@ -30,6 +30,11 @@ build directory from an earlier exercise.
 
 ## Verify with a phone
 
+`NM-GATT` supports up to three simultaneous BLE clients, such as a central
+micro:bit, a phone, and a laptop. Connect them one at a time and leave each
+connection open to test concurrent reads. When all three slots are occupied,
+disconnect a client to make the peripheral discoverable again.
+
 1. Open a BLE scanner such as nRF Connect for Mobile.
 2. Scan for and connect to `NM-GATT`.
 3. Open service `35353535-3535-3535-3535-353535350001`.
