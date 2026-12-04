@@ -13,11 +13,14 @@ On macOS, allow Bluetooth access if prompted. The script scans for the
 custom service UUID, connects, and reads X/Y/Z about once per second.
 Tilt the micro:bit to see the readings change. Press Ctrl+C to disconnect.
 
-Add `--chart` for a live X/Y/Z plot of the latest 60 readings:
+Add `--chart` for a live X/Y/Z plot of the last 10 minutes:
 
 ```sh
 ble_client/.venv/bin/python ble_client/read_acceleration.py --chart
 ```
+
+Use `--chart-minutes 0` with `--chart` to keep every reading for the session,
+or pass a positive number of minutes to change the rolling window.
 
 If you already set up the client, rerun the requirements install to add
 Matplotlib. Closing the chart window disconnects the client.

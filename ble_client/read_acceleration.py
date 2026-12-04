@@ -12,7 +12,7 @@ SERVICE_UUID = UUID_PREFIX + "0001"
 AXIS_UUIDS = tuple(UUID_PREFIX + suffix for suffix in ("0002", "0003", "0004"))
 
 
-async def main(show_chart=False):
+async def main(show_chart=False, chart_minutes=10):
     print("Scanning for NM-GATT...", flush=True)
     device = await BleakScanner.find_device_by_filter(
         lambda _, ad: SERVICE_UUID in ad.service_uuids,
@@ -28,7 +28,7 @@ async def main(show_chart=False):
         if show_chart:
             from live_chart import LiveChart
 
-            chart = LiveChart()
+            chart = LiveChart(window_minutes=chart_minutes)
 
         try:
             while client.is_connected and (chart is None or chart.is_open):
@@ -59,9 +59,15 @@ async def main(show_chart=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chart", action="store_true", help="show a live X/Y/Z chart")
+    parser.add_argument(
+        "--chart-minutes", type=int, default=10,
+        help="rolling chart window in minutes (default 10, 0 keeps all readings)",
+    )
     args = parser.parse_args()
+    if args.chart_minutes < 0:
+        parser.error("--chart-minutes must be zero or a positive integer")
     try:
-        asyncio.run(main(args.chart))
+        asyncio.run(main(args.chart, args.chart_minutes))
     except KeyboardInterrupt:
         pass
     except (BleakError, TimeoutError, ValueError) as exc:

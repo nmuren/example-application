@@ -7,10 +7,11 @@ import matplotlib.pyplot as plt
 
 
 class LiveChart:
-    def __init__(self):
+    def __init__(self, window_minutes=10):
         self.started = monotonic()
-        self.times = deque(maxlen=60)
-        self.samples = [deque(maxlen=60) for _ in range(3)]
+        self.window_seconds = window_minutes * 60
+        self.times = deque()
+        self.samples = [deque() for _ in range(3)]
         self.figure, self.axes = plt.subplots()
         self.lines = [self.axes.plot([], [], label=axis)[0] for axis in "XYZ"]
         self.axes.set(xlabel="Elapsed time (s)", ylabel="Acceleration (mm/s²)")
@@ -23,9 +24,18 @@ class LiveChart:
         return plt.fignum_exists(self.figure.number)
 
     def update(self, x, y, z):
-        self.times.append(monotonic() - self.started)
-        for line, samples, value in zip(self.lines, self.samples, (x, y, z)):
+        elapsed = monotonic() - self.started
+        self.times.append(elapsed)
+        for samples, value in zip(self.samples, (x, y, z)):
             samples.append(value)
+
+        if self.window_seconds:
+            while self.times[0] < elapsed - self.window_seconds:
+                self.times.popleft()
+                for samples in self.samples:
+                    samples.popleft()
+
+        for line, samples in zip(self.lines, self.samples):
             line.set_data(self.times, samples)
 
         self.axes.relim()
