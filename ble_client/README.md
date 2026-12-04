@@ -1,0 +1,18 @@
+# Python BLE client (Sheet 6, Task 2.2)
+
+Power the micro:bit running the Sheet 5 peripheral firmware (`NM-GATT`).
+Run these commands from the repository root:
+
+```sh
+python3 -m venv ble_client/.venv
+ble_client/.venv/bin/python -m pip install -r ble_client/requirements.txt
+ble_client/.venv/bin/python ble_client/read_acceleration.py
+```
+
+On macOS, allow Bluetooth access if prompted. The script scans for the
+custom service UUID, connects, and reads X/Y/Z about once per second.
+Tilt the micro:bit to see the readings change. Press Ctrl+C to disconnect.
+
+The laptop uses one connection slot on the peripheral. With the updated
+three-slot firmware, the phone and central micro:bit can stay connected
+while the laptop reads the sensor.
