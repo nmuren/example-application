@@ -13,6 +13,15 @@ On macOS, allow Bluetooth access if prompted. The script scans for the
 custom service UUID, connects, and reads X/Y/Z about once per second.
 Tilt the micro:bit to see the readings change. Press Ctrl+C to disconnect.
 
+Add `--chart` for a live X/Y/Z plot of the latest 60 readings:
+
+```sh
+ble_client/.venv/bin/python ble_client/read_acceleration.py --chart
+```
+
+If you already set up the client, rerun the requirements install to add
+Matplotlib. Closing the chart window disconnects the client.
+
 The laptop uses one connection slot on the peripheral. With the updated
 three-slot firmware, the phone and central micro:bit can stay connected
 while the laptop reads the sensor.

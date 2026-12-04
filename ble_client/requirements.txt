@@ -1,1 +1,2 @@
 bleak>=1.1,<4
+matplotlib>=3.10,<4

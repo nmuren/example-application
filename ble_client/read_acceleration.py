@@ -1,5 +1,6 @@
 """Read acceleration from the Sheet 5 micro:bit peripheral."""
 
+import argparse
 import asyncio
 
 from bleak import BleakClient, BleakScanner
@@ -11,7 +12,7 @@ SERVICE_UUID = UUID_PREFIX + "0001"
 AXIS_UUIDS = tuple(UUID_PREFIX + suffix for suffix in ("0002", "0003", "0004"))
 
 
-async def main():
+async def main(show_chart=False):
     print("Scanning for NM-GATT...", flush=True)
     device = await BleakScanner.find_device_by_filter(
         lambda _, ad: SERVICE_UUID in ad.service_uuids,
@@ -23,22 +24,44 @@ async def main():
 
     async with BleakClient(device) as client:
         print(f"Connected to {device.name or device.address}", flush=True)
-        while client.is_connected:
-            values = []
-            for uuid in AXIS_UUIDS:
-                data = await client.read_gatt_char(uuid)
-                if len(data) != 4:
-                    raise ValueError(f"{uuid} returned {len(data)} bytes, expected 4")
-                values.append(int.from_bytes(data, "little", signed=True))
+        chart = None
+        if show_chart:
+            from live_chart import LiveChart
 
-            x, y, z = values
-            print(f"x={x}, y={y}, z={z} mm/s²", flush=True)
-            await asyncio.sleep(1)
+            chart = LiveChart()
+
+        try:
+            while client.is_connected and (chart is None or chart.is_open):
+                values = []
+                for uuid in AXIS_UUIDS:
+                    data = await client.read_gatt_char(uuid)
+                    if len(data) != 4:
+                        raise ValueError(f"{uuid} returned {len(data)} bytes, expected 4")
+                    values.append(int.from_bytes(data, "little", signed=True))
+
+                x, y, z = values
+                print(f"x={x}, y={y}, z={z} mm/s²", flush=True)
+                if chart is None:
+                    await asyncio.sleep(1)
+                else:
+                    chart.update(x, y, z)
+                    # Keep the window responsive between BLE samples.
+                    loop = asyncio.get_running_loop()
+                    next_read = loop.time() + 1
+                    while chart.is_open and client.is_connected and loop.time() < next_read:
+                        chart.process_events()
+                        await asyncio.sleep(0.05)
+        finally:
+            if chart is not None:
+                chart.close()
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--chart", action="store_true", help="show a live X/Y/Z chart")
+    args = parser.parse_args()
     try:
-        asyncio.run(main())
+        asyncio.run(main(args.chart))
     except KeyboardInterrupt:
         pass
     except (BleakError, TimeoutError, ValueError) as exc:
