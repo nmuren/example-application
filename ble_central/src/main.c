@@ -361,7 +361,7 @@ static void disconnected(struct bt_conn *conn, uint8_t reason)
 		bt_conn_unref(old_peer);
 	}
 
-	LOG_INF("Disconnected (reason 0x%02x)", reason);
+	LOG_INF("Disconnected (%s)", bt_hci_err_to_str(reason));
 }
 
 static void recycled(void)

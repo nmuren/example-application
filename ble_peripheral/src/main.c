@@ -150,7 +150,7 @@ static void disconnected(struct bt_conn *conn, uint8_t reason)
 	uint8_t slot = bt_conn_index(conn);
 	struct bt_conn *owned = connections[slot];
 
-	LOG_INF("Disconnected (slot %u, reason 0x%02x)", slot, reason);
+	LOG_INF("Disconnected (slot %u, %s)", slot, bt_hci_err_to_str(reason));
 	connections[slot] = NULL;
 	if (owned) {
 		bt_conn_unref(owned);
